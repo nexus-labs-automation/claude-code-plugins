@@ -1,0 +1,18 @@
+{
+  "name": "playwright-e2e",
+  "version": "0.1.0",
+  "description": "Enterprise Playwright E2E testing patterns: best practices, anti-pattern detection, page object scaffolding.",
+  "author": {
+    "name": "Caleb Davis"
+  },
+  "license": "MIT",
+  "keywords": ["playwright", "e2e", "testing", "page-object", "best-practices"],
+  "commands": [
+    "../commands/e2e-review.md",
+    "../commands/e2e-scaffold.md"
+  ],
+  "agents": [
+    "../agents/e2e-reviewer.md"
+  ],
+  "skills": "../skills/"
+}

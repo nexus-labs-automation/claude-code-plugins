@@ -1,0 +1,17 @@
+{
+  "name": "playwright-e2e-local",
+  "description": "Local Playwright E2E testing plugin.",
+  "plugins": [
+    {
+      "name": "playwright-e2e",
+      "source": {
+        "source": "directory",
+        "path": "/Users/caleb/.claude/plugins/playwright-e2e"
+      },
+      "description": "Enterprise Playwright E2E testing patterns: best practices, anti-pattern detection, page object scaffolding.",
+      "version": "0.1.0",
+      "license": "MIT",
+      "keywords": ["playwright", "e2e", "testing", "page-object", "best-practices"]
+    }
+  ]
+}
