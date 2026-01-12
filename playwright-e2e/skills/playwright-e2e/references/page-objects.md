@@ -1,37 +1,76 @@
-# Page Object Model + Fixtures
+# Page Object Model
 
-## Basic Page Object
+## Architecture Rules
+
+**If any rule is violated, the solution is incorrect.**
+
+| Rule | Requirement |
+|------|-------------|
+| **Structure** | Each page → own POM file. Shared components (modals, nav, wizards) → shared POMs |
+| **Selectors** | ALL selectors in POMs. Tests contain ZERO selectors. Prefer role > label > testid |
+| **Assertions** | Assertions ONLY in test files. POMs expose state (`isLoaded()`, `hasError()`) |
+| **Interactions** | Tests interact via POM methods ONLY. No `page.click()` in tests |
+| **Mocking** | NO API mocking in POMs. Mocks belong in test files or fixtures |
+
+## POM Anatomy
 
 ```typescript
 // pages/LoginPage.ts
-import { Page, Locator, expect } from '@playwright/test';
-
 export class LoginPage {
-  readonly page: Page;
+  // 1. Locators as readonly properties
   readonly emailInput: Locator;
-  readonly passwordInput: Locator;
   readonly submitButton: Locator;
+  readonly errorMessage: Locator;
 
   constructor(page: Page) {
     this.page = page;
-    this.emailInput = page.getByLabel('Email address');
-    this.passwordInput = page.getByLabel('Password');
+    this.emailInput = page.getByLabel('Email');           // Role-based
     this.submitButton = page.getByRole('button', { name: 'Sign in' });
+    this.errorMessage = page.getByRole('alert');
   }
 
+  // 2. Navigation
   async goto() {
     await this.page.goto('/login');
   }
 
+  // 3. Actions (no assertions!)
   async login(email: string, password: string) {
     await this.emailInput.fill(email);
-    await this.passwordInput.fill(password);
     await this.submitButton.click();
+  }
+
+  // 4. State helpers (return values, don't assert)
+  async isLoaded(): Promise<boolean> {
+    return this.emailInput.isVisible();
+  }
+
+  async getErrorText(): Promise<string | null> {
+    if (await this.errorMessage.isVisible()) {
+      return this.errorMessage.textContent();
+    }
+    return null;
   }
 }
 ```
 
-## Page Objects with Fixtures (Recommended)
+## Test File Pattern
+
+```typescript
+// tests/login.spec.ts
+import { test, expect } from '../fixtures';  // NOT from @playwright/test
+
+test('shows error for invalid credentials', async ({ loginPage }) => {
+  await loginPage.goto();
+  await loginPage.login('bad@email.com', 'wrong');
+
+  // Assertions HERE, not in POM
+  await expect(loginPage.errorMessage).toBeVisible();
+  expect(await loginPage.getErrorText()).toContain('Invalid');
+});
+```
+
+## Fixture Injection
 
 ```typescript
 // fixtures/index.ts
@@ -56,33 +95,62 @@ export const test = base.extend<Fixtures>({
 export { expect } from '@playwright/test';
 ```
 
-```typescript
-// tests/login.spec.ts
-import { test, expect } from '../fixtures';
-
-test('successful login', async ({ loginPage, dashboardPage }) => {
-  await loginPage.goto();
-  await loginPage.login('user@example.com', 'password123');
-  await expect(dashboardPage.welcomeMessage).toBeVisible();
-});
-```
-
-## Service Object for API Operations
+## Shared Component POMs
 
 ```typescript
-// services/UserService.ts
-import { APIRequestContext } from '@playwright/test';
+// pages/components/ConfirmDialog.ts
+export class ConfirmDialog {
+  readonly dialog: Locator;
+  readonly confirmButton: Locator;
+  readonly cancelButton: Locator;
 
-export class UserService {
-  constructor(private request: APIRequestContext) {}
-
-  async createUser(data: { email: string; name: string }) {
-    const response = await this.request.post('/api/users', { data });
-    return response.json();
+  constructor(page: Page) {
+    this.dialog = page.getByRole('dialog');
+    this.confirmButton = this.dialog.getByRole('button', { name: /confirm|yes|delete/i });
+    this.cancelButton = this.dialog.getByRole('button', { name: /cancel|no/i });
   }
 
-  async deleteUser(userId: string) {
-    await this.request.delete(`/api/users/${userId}`);
+  async confirm() {
+    await this.confirmButton.click();
+  }
+
+  async cancel() {
+    await this.cancelButton.click();
+  }
+
+  async isOpen(): Promise<boolean> {
+    return this.dialog.isVisible();
   }
 }
+```
+
+## Anti-Patterns
+
+```typescript
+// ❌ BAD: Selector in test file
+test('login', async ({ page }) => {
+  await page.getByLabel('Email').fill('test@example.com');  // Selector in test!
+});
+
+// ❌ BAD: Assertion in POM
+class LoginPage {
+  async login(email: string) {
+    await this.emailInput.fill(email);
+    await expect(this.submitButton).toBeEnabled();  // Assertion in POM!
+  }
+}
+
+// ❌ BAD: API mock in POM
+class DashboardPage {
+  async mockData() {
+    await this.page.route('/api/data', ...);  // Mock in POM!
+  }
+}
+
+// ✅ GOOD: All patterns correct
+test('login', async ({ loginPage }) => {
+  await loginPage.goto();
+  await loginPage.login('test@example.com', 'password');
+  await expect(loginPage.successMessage).toBeVisible();  // Assertion in test
+});
 ```

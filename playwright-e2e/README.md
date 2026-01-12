@@ -72,6 +72,25 @@ The `e2e-reviewer` agent automatically runs after you create or edit `.spec.ts` 
 | 4 | `getByTestId()` | When semantics fail |
 | 5 | CSS/XPath | **AVOID** |
 
+## Hookify Rules (Enforcement)
+
+Copy these to your project's `.claude/` directory to enforce patterns:
+
+```bash
+# Copy all hooks
+cp ~/.claude/plugins/playwright-e2e/examples/hookify.*.md .claude/
+```
+
+| Hook | Action | Catches |
+|------|--------|---------|
+| `e2e-pom-enforcement` | warn | Tests not using POM imports |
+| `e2e-selectors-in-tests` | block | `page.getByRole()` in test files |
+| `e2e-assertions-in-pom` | block | `expect()` in POM files |
+| `e2e-mocking-in-pom` | block | `page.route()` in POM files |
+| `e2e-wait-for-timeout` | block | `waitForTimeout()` anywhere |
+| `e2e-conditional-skip` | warn | `if (count() > 0)`, silent passes |
+| `e2e-headlessui-selectors` | block | `headlessui-*` ID selectors |
+
 ## References
 
 Detailed patterns in `skills/playwright-e2e/references/`:
