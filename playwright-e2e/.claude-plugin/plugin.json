@@ -8,11 +8,11 @@
   "license": "MIT",
   "keywords": ["playwright", "e2e", "testing", "page-object", "best-practices"],
   "commands": [
-    "../commands/e2e-review.md",
-    "../commands/e2e-scaffold.md"
+    "./commands/e2e-review.md",
+    "./commands/e2e-scaffold.md"
   ],
   "agents": [
-    "../agents/e2e-reviewer.md"
+    "./agents/e2e-reviewer.md"
   ],
-  "skills": "../skills/"
+  "skills": "./skills/"
 }
